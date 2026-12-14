@@ -1,5 +1,6 @@
 import FormData from "form-data";
 import Mailgun from "mailgun.js";
+import type { ContactFormData } from "@/lib/validation";
 
 // HTML escape utility to prevent XSS
 function escapeHtml(text: string): string {
@@ -39,13 +40,7 @@ function getMailgunConfig() {
   return { apiKey, domain, from, to, url };
 }
 
-export async function sendContactEmail(data: {
-  firstName: string;
-  lastName: string;
-  email: string;
-  enquiryType: string;
-  message: string;
-}) {
+export async function sendContactEmail(data: ContactFormData) {
   const mailgunConfig = getMailgunConfig();
   const mailgun = new Mailgun(FormData);
   const client = mailgun.client({
@@ -54,26 +49,36 @@ export async function sendContactEmail(data: {
     url: mailgunConfig.url,
   });
 
-  // Prepare email content with HTML escaping
+  const fullName = `${data.firstName} ${data.lastName}`;
+  const phoneLine = data.phone ? `Phone: ${data.phone}\n` : "";
+  const phoneHtml = data.phone
+    ? `<p><strong>Phone:</strong> <a href="tel:${escapeHtml(data.phone.replace(/[^+0-9]/g, ""))}">${escapeHtml(data.phone)}</a></p>`
+    : "";
+
   const message = {
     from: mailgunConfig.from,
     to: [mailgunConfig.to],
-    subject: `New Contact Form Submission from ${data.firstName} ${data.lastName}`,
-    text: `
-  Name: ${data.firstName} ${data.lastName}
-Email: ${data.email}
-  Enquiry Type: ${data.enquiryType}
-
-Message:
-${data.message}
-    `.trim(),
+    subject: `[metzium.com] ${data.enquiryType} - ${fullName}`,
+    text: [
+      `Name: ${fullName}`,
+      `Email: ${data.email}`,
+      `${phoneLine}Enquiry type: ${data.enquiryType}`,
+      "",
+      "Message:",
+      data.message,
+      "",
+      "Reply to this email to answer the visitor directly.",
+    ].join("\n"),
     html: `
-<h2>New Contact Form Submission</h2>
-  <p><strong>Name:</strong> ${escapeHtml(data.firstName)} ${escapeHtml(data.lastName)}</p>
-<p><strong>Email:</strong> ${escapeHtml(data.email)}</p>
-  <p><strong>Enquiry Type:</strong> ${escapeHtml(data.enquiryType)}</p>
-<h3>Message:</h3>
+<h2>New contact request via metzium.com</h2>
+<p><strong>Name:</strong> ${escapeHtml(fullName)}</p>
+<p><strong>Email:</strong> <a href="mailto:${escapeHtml(data.email)}">${escapeHtml(data.email)}</a></p>
+${phoneHtml}
+<p><strong>Enquiry type:</strong> ${escapeHtml(data.enquiryType)}</p>
+<h3>Message</h3>
 <p>${escapeHtml(data.message).replace(/\n/g, "<br>")}</p>
+<hr>
+<p style="color:#666;font-size:12px">Reply to this email to answer the visitor directly.</p>
     `.trim(),
     "h:Reply-To": data.email,
   };

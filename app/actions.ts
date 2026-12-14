@@ -1,158 +1,198 @@
 "use server";
 
 import { headers } from "next/headers";
-import { contactFormSchema } from "@/lib/validation";
+import { contactFormSchema, type ContactField } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { sendContactEmail } from "@/lib/email";
-import { ZodError } from "zod";
+import { prisma } from "@/lib/prisma";
 
-type ContactFieldErrors = Partial<
-  Record<"firstName" | "lastName" | "email" | "enquiryType" | "message", string>
->;
+export type ContactFieldErrors = Partial<Record<ContactField, string>>;
 
-export async function submitContactForm(formData: FormData) {
+export type ContactFormResult = {
+  success: boolean;
+  message?: string;
+  error?: string;
+  fieldErrors: ContactFieldErrors;
+};
+
+// Name of the hidden honeypot field. Deliberately NOT a name browsers autofill
+// (the old "company" field was filled in by Chrome/password-manager autofill,
+// which silently rejected real visitors).
+const HONEYPOT_FIELD = "hp_field_x7";
+// Bots usually submit instantly; humans need at least a few seconds.
+const MIN_FILL_TIME_MS = 2500;
+
+function reject(reason: string, error: string): ContactFormResult {
+  // Log the reason (without personal data) so failed submissions show up in Railway logs.
+  console.warn(`[contact] rejected: ${reason}`);
+  return { success: false, error, fieldErrors: {} };
+}
+
+function isAllowedOrigin(origin: string, hosts: string[]): boolean {
+  let originHost: string;
   try {
-    // Get client IP for rate limiting
+    originHost = new URL(origin).host;
+  } catch {
+    return false;
+  }
+
+  if (hosts.includes(originHost)) {
+    return true;
+  }
+
+  const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+
+  return allowedOrigins.some((allowed) => {
+    try {
+      // Supports entries like: https://www.metzium.com
+      return new URL(allowed).host === originHost;
+    } catch {
+      // Supports entries like: www.metzium.com
+      return allowed === originHost;
+    }
+  });
+}
+
+export async function submitContactForm(formData: FormData): Promise<ContactFormResult> {
+  try {
     const headersList = await headers();
     const forwardedFor = headersList.get("x-forwarded-for");
     const realIp = headersList.get("x-real-ip");
-    const ip = forwardedFor?.split(",")[0] || realIp || "unknown";
+    const ip = forwardedFor?.split(",")[0]?.trim() || realIp || "unknown";
 
-    // Verify origin to prevent CSRF
+    // CSRF protection: the request must come from our own site.
+    // Behind Railway's proxy the public host can arrive as x-forwarded-host.
     const origin = headersList.get("origin");
-    const host = headersList.get("host");
-    const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean);
-    
-    // In production, origin should always be present for POST requests
-    // Allow missing origin only in development
-    if (origin) {
-      if (!host) {
-        return {
-          success: false,
-          error: "Invalid request",
-          fieldErrors: {} as ContactFieldErrors,
-        };
-      }
-      const originUrl = new URL(origin);
-      const isHostMatch = originUrl.host === host;
-      const isExplicitlyAllowed = allowedOrigins.some((allowed) => {
-        try {
-          // Supports entries like: https://www.metzium.com
-          return new URL(allowed).host === originUrl.host;
-        } catch {
-          // Supports entries like: www.metzium.com
-          return allowed === originUrl.host;
-        }
-      });
+    const hosts = [headersList.get("x-forwarded-host"), headersList.get("host")].filter(
+      (value): value is string => Boolean(value),
+    );
 
-      if (!isHostMatch && !isExplicitlyAllowed) {
-        return {
-          success: false,
-          error: "Invalid origin",
-          fieldErrors: {} as ContactFieldErrors,
-        };
+    if (origin) {
+      if (!isAllowedOrigin(origin, hosts)) {
+        return reject(
+          `origin ${origin} not allowed (hosts: ${hosts.join(", ") || "none"})`,
+          "Your message could not be sent. Please email us directly at contact@metzium.com.",
+        );
       }
     } else if (process.env.NODE_ENV === "production") {
-      // In production, require origin header
-      return {
-        success: false,
-        error: "Invalid request - missing origin",
-        fieldErrors: {} as ContactFieldErrors,
-      };
+      return reject(
+        "missing origin header",
+        "Your message could not be sent. Please email us directly at contact@metzium.com.",
+      );
     }
 
-    // Check rate limit
+    // Spam checks: honeypot and fill time.
+    const honeypot = formData.get(HONEYPOT_FIELD);
+    if (typeof honeypot === "string" && honeypot.length > 0) {
+      return reject("honeypot filled", "Your message could not be sent.");
+    }
+
+    const startedAt = Number(formData.get("startedAt"));
+    if (Number.isFinite(startedAt) && startedAt > 0 && Date.now() - startedAt < MIN_FILL_TIME_MS) {
+      return reject("submitted too fast", "Your message could not be sent. Please try again.");
+    }
+
     const rateLimitResult = checkRateLimit(ip);
     if (!rateLimitResult.allowed) {
-      return {
-        success: false,
-        error: `Too many requests. Please try again after ${rateLimitResult.resetAt.toLocaleTimeString()}.`,
-        fieldErrors: {} as ContactFieldErrors,
-      };
+      const minutes = Math.max(1, Math.ceil((rateLimitResult.resetAt.getTime() - Date.now()) / 60000));
+      return reject(
+        "rate limited",
+        `Too many messages in a short time. Please try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+      );
     }
 
-    // Extract and validate form data
-    const rawData = {
-      firstName: formData.get("firstName") as string,
-      lastName: formData.get("lastName") as string,
-      email: formData.get("email") as string,
-      enquiryType: formData.get("enquiryType") as string,
-      message: formData.get("message") as string,
-      company: formData.get("company") as string, // Honeypot field
-    };
-
-    // Honeypot check - if filled, it's likely a bot
-    if (rawData.company) {
-      return {
-        success: false,
-        error: "Invalid submission",
-        fieldErrors: {} as ContactFieldErrors,
-      };
-    }
-
-    // Basic spam checks - count total links in message
-    const message = rawData.message || "";
-    const spamPatterns = [
-      /https?:\/\//gi,  // Match both http and https
-      /\[url=/gi,
-      /\[link=/gi,
-      /<a href=/gi,
-    ];
-
-    // Count total links across all patterns
-    let totalLinks = 0;
-    spamPatterns.forEach(pattern => {
-      const matches = message.match(pattern);
-      if (matches) {
-        totalLinks += matches.length;
-      }
+    const parsed = contactFormSchema.safeParse({
+      firstName: formData.get("firstName"),
+      lastName: formData.get("lastName"),
+      email: formData.get("email"),
+      phone: formData.get("phone"),
+      enquiryType: formData.get("enquiryType"),
+      message: formData.get("message"),
     });
 
-    if (totalLinks > 2) {
+    if (!parsed.success) {
+      const fieldErrors: ContactFieldErrors = {};
+      for (const issue of parsed.error.issues) {
+        const field = issue.path[0] as ContactField | undefined;
+        if (field && !fieldErrors[field]) {
+          fieldErrors[field] = issue.message;
+        }
+      }
+      console.warn(`[contact] rejected: validation failed (${Object.keys(fieldErrors).join(", ")})`);
+      return { success: false, error: "Please check the highlighted fields.", fieldErrors };
+    }
+
+    const data = parsed.data;
+
+    // Count links in the message to block link spam.
+    const linkCount = (data.message.match(/https?:\/\/|\[url=|\[link=|<a\s+href=/gi) || []).length;
+    if (linkCount > 2) {
       return {
         success: false,
         error: "Your message contains too many links. Please remove some and try again.",
-        fieldErrors: {} as ContactFieldErrors,
+        fieldErrors: { message: "Please include at most 2 links." },
       };
     }
 
-    // Validate with Zod
-    const validatedData = contactFormSchema.parse(rawData);
+    // 1. Save the request first, so no lead is ever lost if email delivery fails.
+    let savedId: string | null = null;
+    try {
+      const saved = await prisma.contactRequest.create({
+        data: {
+          firstName: data.firstName,
+          lastName: data.lastName,
+          email: data.email,
+          phone: data.phone ?? null,
+          enquiryType: data.enquiryType,
+          message: data.message,
+        },
+        select: { id: true },
+      });
+      savedId = saved.id;
+    } catch (dbError) {
+      console.error("[contact] failed to save request to database:", dbError);
+    }
 
-    // Send email
-    await sendContactEmail(validatedData);
+    // 2. Send the notification email.
+    let emailSent = false;
+    try {
+      await sendContactEmail(data);
+      emailSent = true;
+    } catch (mailError) {
+      console.error("[contact] failed to send email:", mailError);
+    }
+
+    if (savedId && emailSent) {
+      await prisma.contactRequest
+        .update({ where: { id: savedId }, data: { emailSent: true } })
+        .catch((error: unknown) => console.error("[contact] failed to mark email as sent:", error));
+    }
+
+    // As long as either step worked, we have the request and can respond to it.
+    if (!savedId && !emailSent) {
+      return {
+        success: false,
+        error: "Something went wrong on our side. Please email us directly at contact@metzium.com.",
+        fieldErrors: {},
+      };
+    }
+
+    console.info(`[contact] received request ${savedId ?? "(not saved)"} - email ${emailSent ? "sent" : "FAILED"}`);
 
     return {
       success: true,
-      message: "Thank you for your message! We'll get back to you soon.",
-      fieldErrors: {} as ContactFieldErrors,
+      message: `Thanks ${data.firstName}! Your message has been received and we'll get back to you as soon as possible.`,
+      fieldErrors: {},
     };
   } catch (error) {
-    console.error("Contact form error:", error);
-
-    if (error instanceof ZodError) {
-      const firstIssueFor = (field: string) =>
-        error.issues.find((issue) => issue.path[0] === field)?.message;
-      return {
-        success: false,
-        error: "Please review the highlighted fields.",
-        fieldErrors: {
-          firstName: firstIssueFor("firstName"),
-          lastName: firstIssueFor("lastName"),
-          email: firstIssueFor("email"),
-          enquiryType: firstIssueFor("enquiryType"),
-          message: firstIssueFor("message"),
-        } as ContactFieldErrors,
-      };
-    }
-
+    console.error("[contact] unexpected error:", error);
     return {
       success: false,
-      error: "Failed to send message. Please try again later.",
-      fieldErrors: {} as ContactFieldErrors,
+      error: "Something went wrong on our side. Please email us directly at contact@metzium.com.",
+      fieldErrors: {},
     };
   }
 }

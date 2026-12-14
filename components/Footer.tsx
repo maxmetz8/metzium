@@ -52,10 +52,10 @@ export default function Footer() {
                 <h3 className="text-white font-semibold text-lg mb-3">Get in Touch</h3>
                 <ul className="space-y-2">
                   <li className="text-gray-400 text-sm">
-                    Email: info@metzium.com
-                  </li>
-                  <li className="text-gray-400 text-sm">
-                    Phone: +31 (0) 123 456 789
+                    Email:{" "}
+                    <a href="mailto:contact@metzium.com" className="hover:text-white transition-colors">
+                      contact@metzium.com
+                    </a>
                   </li>
                   <li className="text-gray-400 text-sm">
                     Amsterdam, Netherlands

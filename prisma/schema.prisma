@@ -42,3 +42,18 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
 }
+
+model ContactRequest {
+  id          String   @id @default(cuid())
+  firstName   String
+  lastName    String
+  email       String
+  phone       String?
+  enquiryType String
+  message     String
+  emailSent   Boolean  @default(false)
+  handled     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}

@@ -9,10 +9,11 @@ import { logoutAction } from "@/app/logout/actions";
 
 const NAV_LINKS = [
   { href: "/#home", label: "Home", id: "home" },
-  { href: "/#services", label: "Services", id: "services" },
+  { href: "/#smart-home", label: "Smart Home", id: "smart-home" },
+  { href: "/#web-services", label: "Web Services", id: "web-services" },
   { href: "/#featured-projects", label: "Projects", id: "featured-projects" },
   { href: "/#about", label: "About", id: "about" },
-  { href: "/contact", label: "Contact Us", id: "contact" },
+  { href: "/contact", label: "Contact", id: "contact" },
 ];
 
 type NavbarProps = {

@@ -20,7 +20,7 @@ export default function Contact() {
 
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-semibold text-center text-white mb-4">Get in Touch</h2>
         <p className="text-center text-sm sm:text-base text-gray-300 mb-10 sm:mb-12 max-w-2xl mx-auto">
-          Have a project in mind? We&apos;d love to hear from you. Send us a message and we&apos;ll respond as soon as possible.
+          Thinking about a smart home or a new website? Tell us what you have in mind and we&apos;ll get back to you as soon as possible.
         </p>
 
         <div className="rounded-[28px] border border-white/10 bg-white/5 backdrop-blur-md shadow-[0_30px_90px_rgba(0,0,0,0.45)] p-5 sm:p-8 md:p-10">

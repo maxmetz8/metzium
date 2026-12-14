@@ -1,37 +1,31 @@
 "use client";
 
+import Link from "next/link";
 import MagicBento from "./MagicBento";
+import SectionHeader from "@/components/SectionHeader";
+import { ArrowRightIcon } from "@/components/icons";
 
 export default function Projects() {
   return (
-    <section id="featured-projects" className="relative py-44 pt-56 px-4 sm:px-6 lg:px-8 overflow-hidden">
-      <div className="max-w-7xl mx-auto relative">
-        <div className="flex items-center justify-center gap-4 mb-8">
-          <div className="h-px flex-1 bg-gradient-to-r from-white/20 via-white/5 to-transparent"></div>
-          <div className="flex items-center gap-3">
-            <div className="w-2 h-2 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full animate-pulse"></div>
-            <div className="w-2 h-2 bg-gradient-to-r from-pink-400 to-purple-500 rounded-full animate-pulse delay-75"></div>
-            <div className="w-2 h-2 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full animate-pulse delay-150"></div>
-          </div>
-          <div className="h-px flex-1 bg-gradient-to-l from-white/20 via-white/5 to-transparent"></div>
-        </div>
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between mb-10">
-          <div>
-            <h2 className="text-4xl font-semibold text-white">Featured Projects</h2>
-            <p className="mt-3 text-gray-400 max-w-xl">
-              Signature builds that blend bold design with resilient engineering.
-            </p>
-          </div>
-          <a
-            href="#contact"
-            className="inline-flex items-center justify-center rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white/90 hover:text-white hover:border-white/60 transition"
+    <section id="featured-projects" className="relative scroll-mt-24 overflow-hidden px-4 py-24 sm:px-6 sm:py-32 lg:px-8">
+      <div className="relative mx-auto max-w-7xl">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <SectionHeader
+            eyebrow="Projects"
+            title="Featured projects"
+            description="A selection of builds that combine clean design with reliable engineering."
+          />
+          <Link
+            href="/contact"
+            className="mb-12 inline-flex items-center gap-2 self-start rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white/90 transition hover:border-white/50 hover:text-white sm:mb-16 lg:self-auto"
           >
             Start a project
-          </a>
+            <ArrowRightIcon className="h-4 w-4" />
+          </Link>
         </div>
 
-        <div className="relative rounded-[28px] border border-white/10 bg-white/5 backdrop-blur-md shadow-[0_30px_90px_rgba(0,0,0,0.45)] overflow-hidden">
-          <div className="p-6 md:p-8">
+        <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-white/5 shadow-[0_30px_90px_rgba(0,0,0,0.45)] backdrop-blur-md">
+          <div className="p-4 sm:p-6 md:p-8">
             <MagicBento
               textAutoHide={true}
               enableStars={false}

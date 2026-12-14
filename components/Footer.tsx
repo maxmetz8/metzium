@@ -11,7 +11,7 @@ export default function Footer() {
               <div>
                 <h3 className="text-white font-semibold text-lg mb-3">Metzium</h3>
                 <p className="text-gray-400 text-sm leading-relaxed">
-                  Building exceptional digital experiences with modern technologies and expert craftsmanship.
+                  Smart home installations and web services: technology that makes your home and business work better.
                 </p>
               </div>
 
@@ -25,8 +25,13 @@ export default function Footer() {
                     </Link>
                   </li>
                   <li>
-                    <Link href="/#services" className="text-gray-400 text-sm hover:text-white transition-colors">
-                      Services
+                    <Link href="/#smart-home" className="text-gray-400 text-sm hover:text-white transition-colors">
+                      Smart Home
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/#web-services" className="text-gray-400 text-sm hover:text-white transition-colors">
+                      Web Services
                     </Link>
                   </li>
                   <li>

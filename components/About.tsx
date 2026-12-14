@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import CardSwap, { Card } from "./CardSwap";
+import SectionHeader from "@/components/SectionHeader";
+import { ArrowRightIcon } from "@/components/icons";
 
 export default function About() {
   const [cardDimensions, setCardDimensions] = useState({
@@ -47,51 +50,51 @@ export default function About() {
 
   const cards = [
     {
-      title: "High-Impact Web Design",
-      text: "We craft design systems and interfaces that feel premium, communicate clearly, and convert consistently across devices.",
+      title: "One point of contact",
+      text: "From the first conversation to installation and support: you deal with the same person who knows your project inside out.",
     },
     {
-      title: "Custom Apps That Scale",
-      text: "From MVP to production, we build resilient apps with clean architecture and performance-first engineering.",
+      title: "Technology that just works",
+      text: "Smart home systems and websites built on proven technology, configured properly and easy to use every day.",
     },
     {
-      title: "Reliable Hosting",
-      text: "Secure deployments, monitoring, and uptime strategies that keep your product fast and dependable.",
+      title: "Honest advice",
+      text: "We advise what fits your home or business and your budget, not what sells the most.",
     },
     {
-      title: "Maintenance & Support",
-      text: "Continuous improvements, updates, and support so your platform stays stable and future-ready.",
+      title: "Support after delivery",
+      text: "Changes, expansions or questions later on? We stay available, so your system and website keep up with you.",
     },
   ];
 
   return (
-    <section id="about" className="relative min-h-screen px-4 sm:px-6 lg:px-8 overflow-hidden pt-48 pb-44">
-
-      <div className="relative max-w-7xl mx-auto z-10 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-        {/* Left content */}
+    <section id="about" className="relative scroll-mt-24 overflow-hidden px-4 py-24 sm:px-6 sm:py-32 lg:px-8">
+      <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-16 lg:grid-cols-2">
         <div>
-          <div className="flex items-center gap-4 mb-6">
-            <div className="flex items-center gap-3">
-              <div className="w-2 h-2 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full animate-pulse"></div>
-              <div className="w-2 h-2 bg-gradient-to-r from-pink-400 to-purple-500 rounded-full animate-pulse delay-75"></div>
-              <div className="w-2 h-2 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full animate-pulse delay-150"></div>
-            </div>
-            <div className="h-px flex-1 bg-gradient-to-r from-white/40 via-white/20 to-transparent"></div>
+          <SectionHeader
+            eyebrow="About"
+            title="About Metzium"
+            description="Metzium combines technical installation with software expertise. We make homes smarter with domotica that is easy to use, and help businesses online with websites and web apps that are fast, secure and well maintained."
+          />
+          <div className="-mt-6 flex flex-wrap gap-3">
+            <Link
+              href="/contact"
+              className="inline-flex items-center gap-2 rounded-full bg-emerald-300/90 px-5 py-2.5 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300"
+            >
+              Get in touch
+              <ArrowRightIcon className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/#smart-home"
+              className="inline-flex items-center rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold text-white/90 transition hover:border-white/50 hover:text-white"
+            >
+              See solutions
+            </Link>
           </div>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-semibold text-white mb-6">About Metzium</h2>
-          <p className="text-gray-300 text-sm sm:text-base md:text-lg leading-relaxed max-w-xl">
-            At Metzium, we transform ambitious ideas into exceptional digital experiences. With expertise in modern web technologies 
-            and a commitment to quality, we deliver scalable solutions that drive real business results. From initial concept to 
-            ongoing support, we partner with you at every stage to build products that users love and businesses rely on.
-          </p>
-          <button className="mt-8 inline-flex items-center gap-3 rounded-full bg-emerald-300/90 px-5 py-2 text-sm font-semibold text-emerald-950 hover:bg-emerald-300 transition">
-            See solutions
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-950 text-emerald-200">•</span>
-          </button>
         </div>
 
         {/* Right card swap */}
-        <div className="relative flex justify-center lg:justify-end">
+        <div className="relative flex min-h-[420px] justify-center sm:min-h-[500px] lg:justify-end">
           <CardSwap
             width={cardDimensions.width}
             height={cardDimensions.height}

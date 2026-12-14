@@ -1,8 +1,9 @@
 import { z } from "zod";
 
 export const ENQUIRY_TYPES = [
-  "New installation",
-  "Expansion or renovation",
+  "Smart home: new installation",
+  "Smart home: expansion or renovation",
+  "Website or web app",
   "Quote request",
   "Maintenance & support",
   "Other",
